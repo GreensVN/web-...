@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<title>ProCode IDE — Claude AI Powered</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0a0a10"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --bg-base:      #08080e;
+  --bg-panel:     #0f0f18;
+  --bg-elevated:  #16161f;
+  --bg-hover:     #1e1e2a;
+  --bg-active:    #252532;
+  --border:       rgba(255,255,255,0.07);
+  --border-bright:rgba(99,102,241,0.35);
+  --primary:      #6366f1;
+  --primary-glow: rgba(99,102,241,0.25);
+  --accent:       #a855f7;
+  --accent-glow:  rgba(168,85,247,0.2);
+  --success:      #22c55e;
+  --warn:         #f59e0b;
+  --error:        #ef4444;
+  --info:         #3b82f6;
+  --text:         #e4e4ef;
+  --text-dim:     #71717a;
+  --text-muted:   #3f3f52;
+  --font-code:    'JetBrains Mono', 'Fira Code', monospace;
+  --font-ui:      'Outfit', sans-serif;
+  --radius-sm:    6px;
+  --radius:       10px;
+  --radius-lg:    16px;
+  --header-h:     46px;
+  --tab-h:        36px;
+  --sidebar-w:    240px;
+  --panel-h:      220px;
+  --status-h:     26px;
+  --ai-w:         420px;
+  --transition:   0.18s cubic-bezier(.4,0,.2,1);
+  --shadow-lg:    0 20px 60px rgba(0,0,0,0.6);
+  --shadow-glow:  0 0 30px var(--primary-glow);
+}
+
+/* ═══════════════════════════════════════════
+   BASE RESET
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-base);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg-active); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+input, textarea { font-family: var(--font-ui); }
+
+/* ═══════════════════════════════════════════
+   BOOT LOADER
+═══════════════════════════════════════════ */
+#boot {
+  position: fixed; inset: 0; z-index: 99999;
+  background: radial-gradient(ellipse at 30% 40%, #0d0d25 0%, #08080e 60%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+}
+.boot-rings { position: relative; width: 80px; height: 80px; }
+.boot-ring {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  animation: spin-ring 2s linear infinite;
+}
+.boot-ring-1 { border-top-color: var(--primary); animation-duration: 1.5s; }
+.boot-ring-2 { inset: 10px; border-right-color: var(--accent); animation-duration: 2s; animation-direction: reverse; }
+.boot-ring-3 { inset: 20px; border-bottom-color: #22c55e; animation-duration: 1s; }
+.boot-inner {
+  position: absolute; inset: 28px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: white; font-weight: 800;
+  box-shadow: 0 0 30px var(--primary-glow);
+}
+@keyframes spin-ring { to { transform: rotate(360deg); } }
+.boot-name {
+  font-family: var(--font-ui);
+  font-size: 28px; font-weight: 900;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #fff 30%, #6366f1 70%, #a855f7);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.boot-name span { font-weight: 300; opacity: 0.5; font-size: 16px; vertical-align: middle; }
+.boot-bar-wrap { width: 260px; }
+.boot-bar {
+  height: 3px; background: var(--bg-elevated); border-radius: 99px; overflow: hidden;
+}
+.boot-bar-fill {
+  height: 100%; width: 0; border-radius: 99px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  transition: width 0.4s ease; box-shadow: 0 0 12px var(--primary-glow);
+}
+.boot-msg { font-size: 12px; color: var(--text-dim); font-family: var(--font-code); margin-top: 8px; }
+
+/* ═══════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════ */
+#app {
+  display: none;
+  flex-direction: column;
+  width: 100%; height: 100%;
+}
+#app.ready { display: flex; }
+
+/* ═══════════════════════════════════════════
+   HEADER / TOOLBAR
+═══════════════════════════════════════════ */
+#header {
+  height: var(--header-h);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 10px 0 0;
+  gap: 4px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.logo {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 14px;
+  height: 100%;
+  border-right: 1px solid var(--border);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.logo-icon {
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: white; font-weight: 800;
+  box-shadow: 0 0 15px var(--primary-glow);
+}
+.logo-text { font-size: 14px; font-weight: 800; letter-spacing: -0.3px; }
+.logo-text em { font-style: normal; color: var(--primary); }
+.logo-ver { font-size: 9px; color: var(--text-dim); }
+
+.menu-bar { display: flex; gap: 0; }
+.menu-item {
+  position: relative;
+  padding: 0 12px; height: var(--header-h);
+  display: flex; align-items: center;
+  cursor: pointer; color: var(--text-dim);
+  font-size: 13px; font-weight: 500;
+  transition: var(--transition);
+}
+.menu-item:hover { color: var(--text); background: var(--bg-hover); }
+
+.tb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+.tb-btn {
+  height: 30px; padding: 0 10px;
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer; color: var(--text-dim);
+  background: transparent;
+  font-size: 12px; font-weight: 500;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+.tb-btn:hover { color: var(--text); background: var(--bg-hover); border-color: var(--border-bright); }
+.tb-btn.primary { background: var(--primary); color: white; border-color: var(--primary); }
+.tb-btn.primary:hover { background: #7577f3; box-shadow: 0 0 20px var(--primary-glow); }
+.tb-btn.icon-only { width: 30px; padding: 0; justify-content: center; border: none; }
+.tb-btn.active { color: var(--primary); border-color: var(--primary-glow); background: rgba(99,102,241,0.08); }
+
+.spacer { flex: 1; }
+.header-right { display: flex; align-items: center; gap: 6px; }
+
+/* ═══════════════════════════════════════════
+   MAIN WORKSPACE
+═══════════════════════════════════════════ */
+#workspace {
+  flex: 1; min-height: 0;
+  display: flex; overflow: hidden;
+  position: relative;
+}
+
+/* ═══════════════════════════════════════════
+   ACTIVITY BAR
+═══════════════════════════════════════════ */
+#activity-bar {
+  width: 46px; height: 100%;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  gap: 2px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.act-btn {
+  width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  cursor: pointer; color: var(--text-dim);
+  font-size: 16px; transition: var(--transition);
+  position: relative;
+}
+.act-btn:hover { color: var(--text); background: var(--bg-hover); }
+.act-btn.active { color: var(--primary); background: rgba(99,102,241,0.1); }
+.act-btn.active::before {
+  content: ''; position: absolute; left: -4px;
+  top: 50%; transform: translateY(-50%);
+  width: 3px; height: 20px;
+  background: var(--primary); border-radius: 0 3px 3px 0;
+}
+.act-spacer { flex: 1; }
+
+/* ═══════════════════════════════════════════
+   SIDEBAR (File Explorer / Search / etc.)
+═══════════════════════════════════════════ */
+#sidebar {
+  width: var(--sidebar-w);
+  height: 100%;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.sidebar-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.sidebar-panel.hidden { display: none; }
+.sidebar-header {
+  height: 36px;
+  display: flex; align-items: center;
+  padding: 0 12px;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sidebar-header .sh-actions { margin-left: auto; display: flex; gap: 4px; }
+.sh-btn {
+  width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 4px; cursor: pointer;
+  color: var(--text-dim); font-size: 12px;
+  transition: var(--transition);
+}
+.sh-btn:hover { color: var(--text); background: var(--bg-hover); }
+
+/* FILE TREE */
+#file-tree { flex: 1; overflow-y: auto; padding: 4px 0; }
+.tree-folder, .tree-file {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  cursor: pointer; font-size: 12.5px;
+  color: var(--text-dim); border-radius: 0;
+  transition: background 0.1s;
+  position: relative;
+}
+.tree-folder:hover, .tree-file:hover { background: var(--bg-hover); color: var(--text); }
+.tree-file.active { background: rgba(99,102,241,0.12); color: var(--text); }
+.tree-file.active::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 2px; background: var(--primary);
+}
+.tree-folder { font-weight: 500; }
+.tree-icon { width: 14px; text-align: center; font-size: 13px; flex-shrink: 0; }
+.tree-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-ext { font-size: 10px; color: var(--text-muted); }
+.tree-children { padding-left: 16px; }
+.tree-children.closed { display: none; }
+
+/* ═══════════════════════════════════════════
+   EDITOR AREA
+═══════════════════════════════════════════ */
+#editor-area {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+/* TAB BAR */
+#tab-bar {
+  height: var(--tab-h);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-end;
+  overflow-x: auto; overflow-y: hidden;
+  flex-shrink: 0;
+}
+#tab-bar::-webkit-scrollbar { height: 2px; }
+.tab {
+  height: 34px; padding: 0 14px;
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; white-space: nowrap;
+  color: var(--text-dim); font-size: 12.5px;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  position: relative; flex-shrink: 0;
+  transition: background 0.15s;
+}
+.tab:hover { color: var(--text); background: var(--bg-hover); }
+.tab.active {
+  color: var(--text); background: var(--bg-base);
+  border-bottom: 2px solid var(--primary);
+}
+.tab-icon { font-size: 13px; }
+.tab-close {
+  width: 16px; height: 16px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 3px; font-size: 10px; opacity: 0;
+  transition: var(--transition);
+}
+.tab:hover .tab-close { opacity: 1; }
+.tab-close:hover { background: var(--bg-active); color: var(--error); }
+.tab-modified::after { content: '●'; font-size: 8px; color: var(--warn); margin-left: -4px; }
+
+/* EDITOR CONTAINER */
+#editor-container { flex: 1; min-height: 0; position: relative; }
+#monaco-editor { position: absolute; inset: 0; }
+
+#empty-state {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; background: var(--bg-base);
+}
+.es-icon { font-size: 56px; opacity: 0.12; }
+.es-title { font-size: 17px; font-weight: 700; color: var(--text-dim); }
+.es-sub { font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.7; }
+.es-shortcuts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.es-shortcut {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; color: var(--text-dim);
+}
+.kbd {
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-bottom: 2px solid var(--bg-active);
+  border-radius: 4px; padding: 2px 6px;
+  font-size: 11px; font-family: var(--font-code);
+  color: var(--text); flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════
+   BOTTOM PANEL (Terminal / Output)
+═══════════════════════════════════════════ */
+#bottom-panel {
+  height: var(--panel-h);
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  flex-shrink: 0; overflow: hidden;
+}
+#bottom-panel.collapsed { height: 36px; }
+.panel-tabs {
+  height: 36px;
+  display: flex; align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 0 8px; gap: 0; flex-shrink: 0;
+}
+.panel-tab {
+  height: 36px; padding: 0 14px;
+  display: flex; align-items: center; gap: 6px;
+  cursor: pointer; font-size: 12px; font-weight: 500;
+  color: var(--text-dim); position: relative;
+  transition: var(--transition);
+}
+.panel-tab:hover { color: var(--text); }
+.panel-tab.active { color: var(--text); }
+.panel-tab.active::after {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+  height: 2px; background: var(--primary);
+}
+.panel-actions { margin-left: auto; display: flex; gap: 4px; }
+.panel-content { flex: 1; overflow: hidden; display: none; }
+.panel-content.active { display: flex; flex-direction: column; }
+
+/* TERMINAL */
+#terminal-output {
+  flex: 1; overflow-y: auto; padding: 10px 14px;
+  font-family: var(--font-code); font-size: 12.5px; line-height: 1.7;
+  color: #d4d4d4;
+}
+#terminal-input-wrap {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.term-prompt { color: var(--primary); font-family: var(--font-code); font-size: 12.5px; flex-shrink: 0; }
+#terminal-input {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font-family: var(--font-code); font-size: 12.5px;
+  caret-color: var(--primary);
+}
+.term-line { margin: 1px 0; }
+.term-line.cmd { color: #a1a1aa; }
+.term-line.ok { color: var(--success); }
+.term-line.err { color: var(--error); }
+.term-line.info { color: var(--info); }
+.term-line.warn { color: var(--warn); }
+
+/* OUTPUT */
+#output-content {
+  flex: 1; overflow-y: auto; padding: 10px 14px;
+  font-family: var(--font-code); font-size: 12.5px; line-height: 1.7;
+  color: #d4d4d4;
+}
+
+/* ═══════════════════════════════════════════
+   AI ASSISTANT PANEL
+═══════════════════════════════════════════ */
+#ai-panel {
+  width: var(--ai-w);
+  height: 100%;
+  background: linear-gradient(180deg, #0c0c18, #0e0e16);
+  border-left: 1px solid rgba(99,102,241,0.2);
+  display: flex; flex-direction: column;
+  flex-shrink: 0; overflow: hidden;
+  transition: width var(--transition);
+}
+#ai-panel.collapsed { width: 0; overflow: hidden; border: none; }
+
+.ai-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  flex-shrink: 0;
+}
+.ai-avatar {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: white; flex-shrink: 0;
+  box-shadow: 0 0 20px var(--primary-glow);
+}
+.ai-name { font-weight: 700; font-size: 14px; }
+.ai-status { font-size: 11px; color: var(--text-dim); display: flex; align-items: center; gap: 5px; }
+.ai-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.ai-messages {
+  flex: 1; overflow-y: auto; padding: 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.msg {
+  display: flex; gap: 10px; animation: msgIn 0.2s ease-out;
+}
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.msg-avatar {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; flex-shrink: 0; margin-top: 2px;
+}
+.msg.user .msg-avatar { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; align-self: flex-start; }
+.msg.ai .msg-avatar { background: linear-gradient(135deg, #1e1e2a, #27273a); color: var(--primary); border: 1px solid var(--border); }
+.msg-body { flex: 1; min-width: 0; }
+.msg-name { font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+.msg.user .msg-name { color: #818cf8; text-align: right; }
+.msg.ai  .msg-name { color: var(--text-dim); }
+.msg-bubble {
+  padding: 10px 12px; border-radius: 10px;
+  font-size: 13px; line-height: 1.6; word-break: break-word;
+}
+.msg.user .msg-bubble {
+  background: linear-gradient(135deg, rgba(99,102,241,0.18), rgba(139,92,246,0.12));
+  border: 1px solid rgba(99,102,241,0.25);
+  color: var(--text);
+}
+.msg.ai .msg-bubble {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.msg.ai .msg-bubble pre {
+  background: #0b0b12; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px;
+  margin: 8px 0; overflow-x: auto;
+  font-size: 12px; line-height: 1.5;
+}
+.msg.ai .msg-bubble code:not(pre code) {
+  background: rgba(99,102,241,0.15); border-radius: 4px;
+  padding: 1px 5px; font-size: 12px; font-family: var(--font-code);
+  color: #a5b4fc;
+}
+.msg.ai .msg-bubble p { margin-bottom: 6px; }
+.msg.ai .msg-bubble p:last-child { margin-bottom: 0; }
+
+.ai-typing-indicator {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 0;
+}
+.ai-typing-indicator span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--primary); animation: bounce 1.3s infinite ease-in-out;
+}
+.ai-typing-indicator span:nth-child(2) { animation-delay: 0.16s; }
+.ai-typing-indicator span:nth-child(3) { animation-delay: 0.32s; }
+@keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+
+.ai-input-area {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.ai-context-bar {
+  display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;
+}
+.ai-ctx-chip {
+  padding: 3px 10px; border-radius: 99px;
+  background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2);
+  color: #a5b4fc; font-size: 11px; font-weight: 500;
+  display: flex; align-items: center; gap: 5px;
+}
+.ai-ctx-chip .rm { cursor: pointer; opacity: 0.6; }
+.ai-ctx-chip .rm:hover { opacity: 1; }
+.ai-input-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden; transition: border-color 0.2s;
+}
+.ai-input-box:focus-within { border-color: rgba(99,102,241,0.4); }
+#ai-input {
+  width: 100%; background: none; border: none; outline: none;
+  color: var(--text); font-size: 13px; font-family: var(--font-ui);
+  padding: 10px 12px; resize: none;
+  max-height: 120px; min-height: 42px; line-height: 1.5;
+  caret-color: var(--primary);
+}
+#ai-input::placeholder { color: var(--text-muted); }
+.ai-input-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 10px; border-top: 1px solid var(--border);
+}
+.ai-input-hints { display: flex; gap: 8px; }
+.ai-hint { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.ai-hint:hover { color: var(--text-dim); }
+#ai-send {
+  height: 28px; padding: 0 14px;
+  background: var(--primary); border: none;
+  border-radius: var(--radius-sm);
+  color: white; font-size: 12px; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; gap: 6px;
+  transition: var(--transition);
+}
+#ai-send:hover { background: #7577f3; box-shadow: 0 0 20px var(--primary-glow); }
+#ai-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.ai-quick-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.quick-btn {
+  padding: 5px 10px; border-radius: 99px;
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  color: var(--text-dim); font-size: 11.5px; cursor: pointer;
+  transition: var(--transition);
+}
+.quick-btn:hover { color: var(--primary); border-color: var(--primary-glow); background: rgba(99,102,241,0.08); }
+
+/* ═══════════════════════════════════════════
+   STATUS BAR
+═══════════════════════════════════════════ */
+#status-bar {
+  height: var(--status-h);
+  background: var(--primary);
+  display: flex; align-items: center;
+  padding: 0 10px; gap: 0;
+  flex-shrink: 0; z-index: 100;
+}
+.sb-item {
+  padding: 0 10px; height: 100%;
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: rgba(255,255,255,0.85);
+  cursor: pointer; transition: background 0.15s;
+}
+.sb-item:hover { background: rgba(255,255,255,0.15); }
+.sb-item.right { margin-left: auto; }
+.sb-sep { width: 1px; height: 14px; background: rgba(255,255,255,0.2); margin: 0 2px; }
+
+/* ═══════════════════════════════════════════
+   COMMAND PALETTE
+═══════════════════════════════════════════ */
+#cmd-overlay {
+  position: fixed; inset: 0; z-index: 9000;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+  display: none; align-items: flex-start; justify-content: center;
+  padding-top: 15vh;
+}
+#cmd-overlay.open { display: flex; }
+#cmd-palette {
+  width: 580px; max-width: 95vw;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(99,102,241,0.1);
+  animation: cmdIn 0.15s ease-out;
+}
+@keyframes cmdIn { from{opacity:0;transform:scale(0.97) translateY(-8px)} to{opacity:1;transform:none} }
+.cmd-input-wrap {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px; border-bottom: 1px solid var(--border);
+}
+.cmd-input-wrap i { color: var(--text-dim); font-size: 14px; }
+#cmd-input {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font-size: 15px;
+  caret-color: var(--primary);
+}
+#cmd-input::placeholder { color: var(--text-muted); }
+.cmd-list { max-height: 380px; overflow-y: auto; padding: 6px; }
+.cmd-section {
+  padding: 8px 10px 4px;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.cmd-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: background 0.1s;
+}
+.cmd-item:hover, .cmd-item.selected { background: var(--bg-hover); }
+.cmd-item-icon { width: 28px; height: 28px; border-radius: 6px; background: var(--bg-active); display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text-dim); flex-shrink: 0; }
+.cmd-item.selected .cmd-item-icon { background: rgba(99,102,241,0.2); color: var(--primary); }
+.cmd-item-text { flex: 1; font-size: 13px; font-weight: 500; }
+.cmd-item-desc { font-size: 11px; color: var(--text-muted); }
+.cmd-item-shortcut { font-size: 11px; color: var(--text-muted); font-family: var(--font-code); }
+.cmd-kbd { background: var(--bg-base); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 10px; }
+
+/* ═══════════════════════════════════════════
+   SETTINGS MODAL
+═══════════════════════════════════════════ */
+#settings-overlay {
+  position: fixed; inset: 0; z-index: 9000;
+  background: rgba(0,0,0,0.8); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center;
+}
+#settings-overlay.open { display: flex; }
+#settings-modal {
+  width: 720px; max-width: 95vw; max-height: 85vh;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  animation: cmdIn 0.15s ease-out;
+}
+.settings-head {
+  padding: 20px 24px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px;
+  background: linear-gradient(135deg, #13131a, #1a1a2e);
+}
+.settings-head-icon { font-size: 20px; color: var(--primary); }
+.settings-head h2 { font-size: 17px; font-weight: 700; }
+.settings-head p { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.settings-close { margin-left: auto; cursor: pointer; color: var(--text-dim); font-size: 18px; padding: 4px; }
+.settings-close:hover { color: var(--text); }
+.settings-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+.settings-nav { width: 180px; padding: 12px 8px; border-right: 1px solid var(--border); flex-shrink: 0; overflow-y: auto; }
+.settings-nav-item {
+  padding: 9px 12px; border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  color: var(--text-dim); display: flex; align-items: center; gap: 10px;
+  transition: var(--transition);
+}
+.settings-nav-item:hover { color: var(--text); background: var(--bg-hover); }
+.settings-nav-item.active { color: var(--primary); background: rgba(99,102,241,0.1); }
+.settings-content { flex: 1; padding: 20px 24px; overflow-y: auto; }
+.settings-section { display: none; }
+.settings-section.active { display: block; }
+.settings-section h3 { font-size: 14px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label { font-size: 13px; font-weight: 500; }
+.setting-desc { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+.setting-control { flex-shrink: 0; margin-left: 20px; }
+.toggle {
+  width: 38px; height: 21px; background: var(--bg-active);
+  border-radius: 99px; position: relative; cursor: pointer;
+  transition: background 0.2s; border: 1px solid var(--border);
+}
+.toggle.on { background: var(--primary); border-color: var(--primary); }
+.toggle::after {
+  content: ''; position: absolute;
+  width: 15px; height: 15px; background: white;
+  border-radius: 50%; top: 2px; left: 2px;
+  transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle.on::after { transform: translateX(17px); }
+.settings-input {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 7px 10px;
+  color: var(--text); font-size: 13px; outline: none; width: 200px;
+  font-family: var(--font-code);
+  transition: border-color 0.2s;
+}
+.settings-input:focus { border-color: var(--primary); }
+.settings-input[type=password] { letter-spacing: 2px; }
+.settings-btn {
+  padding: 8px 16px; border-radius: var(--radius-sm);
+  background: var(--primary); border: none;
+  color: white; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+}
+.settings-btn:hover { background: #7577f3; box-shadow: 0 0 20px var(--primary-glow); }
+
+/* ═══════════════════════════════════════════
+   RESIZER HANDLES
+═══════════════════════════════════════════ */
+.resizer-h {
+  width: 5px; height: 100%; cursor: col-resize;
+  background: transparent; flex-shrink: 0; position: relative;
+  transition: background 0.2s;
+}
+.resizer-h:hover, .resizer-h.dragging { background: var(--primary); }
+.resizer-v {
+  height: 5px; width: 100%; cursor: row-resize;
+  background: transparent; flex-shrink: 0;
+  transition: background 0.2s;
+}
+.resizer-v:hover, .resizer-v.dragging { background: var(--primary); }
+
+/* ═══════════════════════════════════════════
+   NOTIFICATIONS
+═══════════════════════════════════════════ */
+#notif-stack {
+  position: fixed; bottom: 34px; right: 14px;
+  display: flex; flex-direction: column-reverse; gap: 8px;
+  z-index: 9999; pointer-events: none;
+}
+.notif {
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px;
+  max-width: 320px; pointer-events: auto;
+  display: flex; align-items: flex-start; gap: 10px;
+  box-shadow: var(--shadow-lg);
+  animation: notifIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  font-size: 13px;
+}
+@keyframes notifIn { from{opacity:0;transform:translateY(12px) scale(0.95)} to{opacity:1;transform:none} }
+.notif-icon { font-size: 16px; flex-shrink: 0; }
+.notif-body { flex: 1; }
+.notif-title { font-weight: 600; margin-bottom: 2px; }
+.notif-msg { font-size: 11.5px; color: var(--text-dim); }
+.notif.success { border-left: 3px solid var(--success); }
+.notif.error   { border-left: 3px solid var(--error); }
+.notif.info    { border-left: 3px solid var(--info); }
+.notif.warn    { border-left: 3px solid var(--warn); }
+.notif-close { cursor: pointer; color: var(--text-dim); font-size: 13px; flex-shrink: 0; }
+.notif-close:hover { color: var(--text); }
+
+/* ═══════════════════════════════════════════
+   CONTEXT MENU
+═══════════════════════════════════════════ */
+#ctx-menu {
+  position: fixed; z-index: 9990;
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 5px;
+  min-width: 180px; box-shadow: var(--shadow-lg);
+  display: none;
+}
+#ctx-menu.open { display: block; animation: cmdIn 0.1s ease-out; }
+.ctx-item {
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 12.5px; color: var(--text-dim);
+  display: flex; align-items: center; gap: 10px;
+  transition: background 0.1s;
+}
+.ctx-item:hover { color: var(--text); background: var(--bg-hover); }
+.ctx-item i { width: 14px; text-align: center; }
+.ctx-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ═══════════════════════════════════════════
+   WELCOME / API KEY SCREEN
+═══════════════════════════════════════════ */
+#welcome-screen {
+  position: fixed; inset: 0; z-index: 500;
+  background: radial-gradient(ellipse at 30% 40%, #0d0d25 0%, #08080e 60%);
+  display: none; align-items: center; justify-content: center;
+}
+#welcome-screen.open { display: flex; }
+.welcome-card {
+  width: 460px; padding: 40px;
+  background: var(--bg-elevated); border: 1px solid var(--border-bright);
+  border-radius: 20px; box-shadow: var(--shadow-lg), 0 0 60px rgba(99,102,241,0.1);
+  text-align: center;
+}
+.welcome-logo {
+  width: 64px; height: 64px; margin: 0 auto 20px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  font-size: 28px; color: white;
+  box-shadow: 0 0 40px var(--primary-glow);
+}
+.welcome-title { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+.welcome-sub { color: var(--text-dim); margin-bottom: 28px; font-size: 14px; line-height: 1.5; }
+.welcome-field { text-align: left; margin-bottom: 14px; }
+.welcome-label { font-size: 12px; font-weight: 600; color: var(--text-dim); margin-bottom: 6px; }
+.welcome-input {
+  width: 100%; background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 11px 14px;
+  color: var(--text); font-size: 13px; outline: none;
+  font-family: var(--font-code); letter-spacing: 1px;
+  transition: border-color 0.2s;
+}
+.welcome-input:focus { border-color: var(--primary); }
+.welcome-btn {
+  width: 100%; padding: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border: none; border-radius: var(--radius);
+  color: white; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: var(--transition);
+  margin-top: 8px;
+}
+.welcome-btn:hover { opacity: 0.9; box-shadow: 0 0 30px var(--primary-glow); }
+.welcome-skip { font-size: 12px; color: var(--text-muted); margin-top: 14px; cursor: pointer; }
+.welcome-skip:hover { color: var(--text-dim); }
+.welcome-note { font-size: 11px; color: var(--text-muted); margin-top: 10px; }
+
+/* ═══════════════════════════════════════════
+   MISC HELPERS
+═══════════════════════════════════════════ */
+.hidden { display: none !important; }
+.flex { display: flex; }
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 99px;
+  font-size: 10px; font-weight: 700;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: white; box-shadow: 0 0 10px var(--primary-glow);
+}
+
+/* ═══════════════════════════════════════════
+   SEARCH PANEL
+═══════════════════════════════════════════ */
+#search-panel { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.search-input-wrap { display: flex; align-items: center; gap: 8px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; }
+.search-input-wrap input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-size: 13px; }
+.search-results { flex: 1; overflow-y: auto; font-size: 12px; }
+.search-result-file { color: var(--text-dim); font-weight: 600; padding: 8px 0 4px; }
+.search-result-line { padding: 3px 8px; border-radius: 4px; cursor: pointer; color: var(--text-muted); }
+.search-result-line:hover { background: var(--bg-hover); color: var(--text); }
+.search-result-line mark { background: rgba(99,102,241,0.3); color: var(--primary); border-radius: 2px; }
+
+/* ═══════════════════════════════════════════
+   GIT PANEL
+═══════════════════════════════════════════ */
+#git-panel { flex: 1; padding: 10px; overflow-y: auto; }
+.git-section { margin-bottom: 12px; }
+.git-section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); padding: 4px 0 8px; }
+.git-file { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--text-dim); }
+.git-file:hover { background: var(--bg-hover); color: var(--text); }
+.git-status { width: 14px; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+.git-status.M { color: var(--warn); }
+.git-status.A { color: var(--success); }
+.git-status.D { color: var(--error); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ BOOT SCREEN ══════════════════ -->
+<div id="boot">
+  <div class="boot-rings">
+    <div class="boot-ring boot-ring-1"></div>
+    <div class="boot-ring boot-ring-2"></div>
+    <div class="boot-ring boot-ring-3"></div>
+    <div class="boot-inner">PC</div>
+  </div>
+  <div class="boot-name">PRO<em>CODE</em> <span>IDE</span></div>
+  <div class="boot-bar-wrap">
+    <div class="boot-bar"><div class="boot-bar-fill" id="boot-fill"></div></div>
+    <div class="boot-msg" id="boot-msg">Đang khởi tạo...</div>
+  </div>
+</div>
+
+<!-- ══════════════════ WELCOME / API KEY ══════════════════ -->
+<div id="welcome-screen">
+  <div class="welcome-card">
+    <div class="welcome-logo"><i class="fas fa-code"></i></div>
+    <div class="welcome-title">ProCode IDE</div>
+    <div class="welcome-sub">IDE thông minh được cung cấp bởi Claude AI.<br/>Nhập API key để kích hoạt trợ lý AI.</div>
+    <div class="welcome-field">
+      <div class="welcome-label">ANTHROPIC API KEY</div>
+      <input id="api-key-input" class="welcome-input" type="password" placeholder="sk-ant-api03-..."/>
+    </div>
+    <button class="welcome-btn" onclick="saveApiKey()">
+      <i class="fas fa-rocket"></i> Bắt đầu code
+    </button>
+    <div class="welcome-skip" onclick="skipApiKey()">Bỏ qua, dùng không có AI</div>
+    <div class="welcome-note">Key được lưu cục bộ trên trình duyệt của bạn</div>
+  </div>
+</div>
+
+<!-- ══════════════════ MAIN APP ══════════════════ -->
+<div id="app">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div class="logo" onclick="toggleAbout()">
+      <div class="logo-icon">PC</div>
+      <div>
+        <div class="logo-text">PRO<em>CODE</em></div>
+        <div class="logo-ver">v3.0 · AI Powered</div>
+      </div>
+    </div>
+
+    <div class="menu-bar">
+      <div class="menu-item" onclick="showMenuFile(this)">File <i class="fas fa-chevron-down" style="font-size:9px;margin-left:4px"></i></div>
+      <div class="menu-item" onclick="showMenuEdit(this)">Edit</div>
+      <div class="menu-item" onclick="showMenuView(this)">View</div>
+      <div class="menu-item" onclick="showMenuRun(this)">Run</div>
+    </div>
+
+    <div class="tb-sep"></div>
+    <button class="tb-btn" onclick="createNewFile()" title="New File (Ctrl+N)"><i class="fas fa-file-plus"></i> New</button>
+    <button class="tb-btn" onclick="saveCurrentFile()" title="Save (Ctrl+S)"><i class="fas fa-save"></i> Save</button>
+    <button class="tb-btn" onclick="formatCode()" title="Format (Alt+Shift+F)"><i class="fas fa-magic"></i> Format</button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn primary" onclick="runCode()" title="Run (F5)"><i class="fas fa-play"></i> Run</button>
+
+    <div class="spacer"></div>
+    <div class="header-right">
+      <button class="tb-btn icon-only" onclick="openCommandPalette()" title="Command Palette (Ctrl+Shift+P)"><i class="fas fa-search"></i></button>
+      <button class="tb-btn icon-only" onclick="openSettings()" title="Settings"><i class="fas fa-cog"></i></button>
+      <button class="tb-btn" id="ai-toggle-btn" onclick="toggleAI()" title="Toggle AI (Ctrl+Shift+A)">
+        <i class="fas fa-robot"></i> AI <span class="badge" style="font-size:8px;padding:1px 5px">Claude</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div id="workspace">
+
+    <!-- ACTIVITY BAR -->
+    <div id="activity-bar">
+      <div class="act-btn active" id="act-files" onclick="switchActivity('files')" title="Explorer"><i class="fas fa-folder"></i></div>
+      <div class="act-btn" id="act-search" onclick="switchActivity('search')" title="Search"><i class="fas fa-search"></i></div>
+      <div class="act-btn" id="act-git" onclick="switchActivity('git')" title="Source Control"><i class="fas fa-code-branch"></i></div>
+      <div class="act-spacer"></div>
+      <div class="act-btn" onclick="openSettings()" title="Settings"><i class="fas fa-cog"></i></div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <!-- Files Panel -->
+      <div class="sidebar-panel" id="panel-files">
+        <div class="sidebar-header">
+          Explorer
+          <div class="sh-actions">
+            <div class="sh-btn" onclick="createNewFile()" title="New File"><i class="fas fa-file-plus"></i></div>
+            <div class="sh-btn" onclick="createNewFolder()" title="New Folder"><i class="fas fa-folder-plus"></i></div>
+            <div class="sh-btn" onclick="collapseAll()" title="Collapse All"><i class="fas fa-compress-alt"></i></div>
+          </div>
+        </div>
+        <div id="file-tree"></div>
+      </div>
+
+      <!-- Search Panel -->
+      <div class="sidebar-panel hidden" id="panel-search">
+        <div class="sidebar-header">Search</div>
+        <div id="search-panel">
+          <div class="search-input-wrap">
+            <i class="fas fa-search" style="color:var(--text-dim);font-size:12px"></i>
+            <input id="search-input" placeholder="Search in files..." onkeyup="performSearch(this.value)"/>
+          </div>
+          <div class="search-results" id="search-results"></div>
+        </div>
+      </div>
+
+      <!-- Git Panel -->
+      <div class="sidebar-panel hidden" id="panel-git">
+        <div class="sidebar-header">Source Control</div>
+        <div id="git-panel">
+          <div class="git-section">
+            <div class="git-section-title">Changes (3)</div>
+            <div class="git-file"><span class="git-status M">M</span> <i class="fas fa-file-code" style="font-size:12px"></i> index.html</div>
+            <div class="git-file"><span class="git-status A">A</span> <i class="fas fa-file" style="font-size:12px"></i> styles.css</div>
+            <div class="git-file"><span class="git-status D">D</span> <i class="fas fa-file" style="font-size:12px"></i> old.js</div>
+          </div>
+          <div style="margin-top:12px">
+            <div class="welcome-input" style="padding:8px;font-family:var(--font-ui);font-size:12px;margin-bottom:8px;resize:none;display:block" contenteditable placeholder="Commit message...">chore: update files</div>
+            <button class="settings-btn" style="width:100%;font-size:12px;padding:8px" onclick="notify('Committed!','Changes committed successfully','success')">
+              <i class="fas fa-check"></i> Commit Changes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESIZER -->
+    <div class="resizer-h" id="sidebar-resizer" onmousedown="startResize('sidebar')"></div>
+
+    <!-- EDITOR AREA -->
+    <div id="editor-area">
+      <!-- TAB BAR -->
+      <div id="tab-bar"></div>
+
+      <!-- EDITOR + BOTTOM PANEL -->
+      <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+        <!-- EDITOR -->
+        <div id="editor-container">
+          <div id="monaco-editor"></div>
+          <div id="empty-state">
+            <div class="es-icon">⌨️</div>
+            <div class="es-title">Chào mừng đến ProCode IDE</div>
+            <div class="es-sub">Mở file để bắt đầu coding, hoặc tạo file mới.<br/>Dùng AI để được hỗ trợ code thông minh.</div>
+            <div class="es-shortcuts">
+              <div class="es-shortcut"><span class="kbd">Ctrl</span><span class="kbd">N</span><span style="color:var(--text-muted)">Tạo file mới</span></div>
+              <div class="es-shortcut"><span class="kbd">Ctrl</span><span class="kbd">Shift</span><span class="kbd">P</span><span style="color:var(--text-muted)">Command palette</span></div>
+              <div class="es-shortcut"><span class="kbd">Ctrl</span><span class="kbd">Shift</span><span class="kbd">A</span><span style="color:var(--text-muted)">Toggle AI</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESIZER V -->
+        <div class="resizer-v" id="panel-resizer" onmousedown="startResize('panel')"></div>
+
+        <!-- BOTTOM PANEL -->
+        <div id="bottom-panel">
+          <div class="panel-tabs">
+            <div class="panel-tab active" id="ptab-terminal" onclick="switchPanel('terminal')"><i class="fas fa-terminal"></i> Terminal</div>
+            <div class="panel-tab" id="ptab-output" onclick="switchPanel('output')"><i class="fas fa-file-code"></i> Output</div>
+            <div class="panel-tab" id="ptab-problems" onclick="switchPanel('problems')"><i class="fas fa-exclamation-triangle"></i> Problems</div>
+            <div class="panel-actions">
+              <div class="sh-btn" onclick="clearTerminal()" title="Clear"><i class="fas fa-trash"></i></div>
+              <div class="sh-btn" onclick="toggleBottomPanel()" title="Toggle Panel"><i class="fas fa-chevron-down" id="panel-toggle-icon"></i></div>
+            </div>
+          </div>
+          <div class="panel-content active" id="pc-terminal">
+            <div id="terminal-output"></div>
+            <div id="terminal-input-wrap">
+              <span class="term-prompt">❯</span>
+              <input id="terminal-input" placeholder="Enter command..." onkeydown="handleTerminalKey(event)"/>
+            </div>
+          </div>
+          <div class="panel-content" id="pc-output">
+            <div id="output-content"></div>
+          </div>
+          <div class="panel-content" id="pc-problems">
+            <div style="padding:12px;font-size:12px;color:var(--text-dim);font-family:var(--font-code)">
+              <div style="color:var(--success)">✓ No problems detected</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESIZER AI -->
+    <div class="resizer-h" id="ai-resizer" onmousedown="startResize('ai')"></div>
+
+    <!-- AI PANEL -->
+    <div id="ai-panel">
+      <div class="ai-header">
+        <div class="ai-avatar"><i class="fas fa-robot"></i></div>
+        <div>
+          <div class="ai-name">Claude AI</div>
+          <div class="ai-status"><span class="ai-dot"></span> Sẵn sàng hỗ trợ</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <div class="sh-btn" onclick="clearChat()" title="Clear chat"><i class="fas fa-trash-alt"></i></div>
+          <div class="sh-btn" onclick="openSettings()" title="Settings"><i class="fas fa-cog"></i></div>
+          <div class="sh-btn" onclick="toggleAI()" title="Close"><i class="fas fa-times"></i></div>
+        </div>
+      </div>
+
+      <div class="ai-messages" id="ai-messages">
+        <div class="msg ai">
+          <div class="msg-avatar"><i class="fas fa-robot"></i></div>
+          <div class="msg-body">
+            <div class="msg-name">Claude</div>
+            <div class="msg-bubble">
+              <p>👋 Xin chào! Tôi là Claude AI, trợ lý code của bạn.</p>
+              <p>Tôi có thể giúp bạn:</p>
+              <ul style="padding-left:16px;margin-top:4px">
+                <li>Giải thích và review code</li>
+                <li>Debug và tìm lỗi</li>
+                <li>Viết code theo yêu cầu</li>
+                <li>Tối ưu hoá performance</li>
+                <li>Giải đáp câu hỏi về lập trình</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:8px 12px 0;border-top:1px solid var(--border)">
+        <div class="ai-quick-actions">
+          <div class="quick-btn" onclick="quickAction('explain')">📖 Giải thích code</div>
+          <div class="quick-btn" onclick="quickAction('debug')">🐛 Debug code</div>
+          <div class="quick-btn" onclick="quickAction('optimize')">⚡ Tối ưu</div>
+          <div class="quick-btn" onclick="quickAction('test')">🧪 Viết tests</div>
+        </div>
+      </div>
+
+      <div class="ai-input-area">
+        <div class="ai-context-bar" id="ai-context-bar"></div>
+        <div class="ai-input-box">
+          <textarea id="ai-input" placeholder="Hỏi Claude về code của bạn..." rows="2" onkeydown="handleAIKey(event)"></textarea>
+          <div class="ai-input-footer">
+            <div class="ai-input-hints">
+              <div class="ai-hint" onclick="attachCode()"><i class="fas fa-paperclip"></i> Attach code</div>
+              <div class="ai-hint" onclick="attachSelection()"><i class="fas fa-text-width"></i> Selection</div>
+            </div>
+            <button id="ai-send" onclick="sendMessage()">
+              <i class="fas fa-paper-plane"></i> Gửi
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div id="status-bar">
+    <div class="sb-item" onclick="switchActivity('git')"><i class="fas fa-code-branch"></i> main</div>
+    <div class="sb-sep"></div>
+    <div class="sb-item" id="sb-errors"><i class="fas fa-times-circle"></i> 0 errors</div>
+    <div class="sb-item" id="sb-warnings"><i class="fas fa-exclamation-triangle"></i> 0 warnings</div>
+    <div class="sb-sep"></div>
+    <div class="sb-item" id="sb-lang">Plain Text</div>
+    <div class="sb-item right" id="sb-cursor">Ln 1, Col 1</div>
+    <div class="sb-sep"></div>
+    <div class="sb-item" id="sb-encoding">UTF-8</div>
+    <div class="sb-item" id="sb-ai-status"><i class="fas fa-robot"></i> AI Ready</div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- COMMAND PALETTE -->
+<div id="cmd-overlay" onclick="closeCmdPalette(event)">
+  <div id="cmd-palette">
+    <div class="cmd-input-wrap">
+      <i class="fas fa-terminal"></i>
+      <input id="cmd-input" placeholder="Nhập lệnh hoặc tìm kiếm..." autocomplete="off" oninput="filterCommands(this.value)" onkeydown="cmdKeyNav(event)"/>
+    </div>
+    <div class="cmd-list" id="cmd-list"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-overlay" onclick="closeSettings(event)">
+  <div id="settings-modal">
+    <div class="settings-head">
+      <div class="settings-head-icon"><i class="fas fa-cog"></i></div>
+      <div>
+        <h2>Cài đặt</h2>
+        <p>Tuỳ chỉnh ProCode IDE theo ý muốn</p>
+      </div>
+      <div class="settings-close" onclick="closeSettings()"><i class="fas fa-times"></i></div>
+    </div>
+    <div class="settings-body">
+      <div class="settings-nav">
+        <div class="settings-nav-item active" onclick="switchSettingsSection('ai',this)"><i class="fas fa-robot"></i> AI & API</div>
+        <div class="settings-nav-item" onclick="switchSettingsSection('editor',this)"><i class="fas fa-code"></i> Editor</div>
+        <div class="settings-nav-item" onclick="switchSettingsSection('appearance',this)"><i class="fas fa-palette"></i> Giao diện</div>
+        <div class="settings-nav-item" onclick="switchSettingsSection('keybinds',this)"><i class="fas fa-keyboard"></i> Phím tắt</div>
+        <div class="settings-nav-item" onclick="switchSettingsSection('about',this)"><i class="fas fa-info-circle"></i> Thông tin</div>
+      </div>
+      <div class="settings-content">
+        <!-- AI SETTINGS -->
+        <div class="settings-section active" id="settings-ai">
+          <h3>🤖 AI & Anthropic API</h3>
+          <div class="setting-row">
+            <div><div class="setting-label">API Key</div><div class="setting-desc">Claude API key của bạn</div></div>
+            <div class="setting-control">
+              <input class="settings-input" type="password" id="settings-api-key" placeholder="sk-ant-api03-..."/>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Model</div><div class="setting-desc">Claude model được sử dụng</div></div>
+            <div class="setting-control">
+              <select class="settings-input" id="settings-model" style="width:200px">
+                <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+                <option value="claude-opus-4-20250514">Claude Opus 4</option>
+                <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Auto Review</div><div class="setting-desc">AI tự động review code khi lưu</div></div>
+            <div class="setting-control"><div class="toggle" id="toggle-auto-review" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Inline Suggestions</div><div class="setting-desc">Gợi ý code từ AI khi gõ</div></div>
+            <div class="setting-control"><div class="toggle on" id="toggle-inline" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div style="margin-top:20px">
+            <button class="settings-btn" onclick="saveSettings()"><i class="fas fa-save"></i> Lưu cài đặt</button>
+          </div>
+        </div>
+
+        <!-- EDITOR SETTINGS -->
+        <div class="settings-section" id="settings-editor">
+          <h3>✏️ Editor</h3>
+          <div class="setting-row">
+            <div><div class="setting-label">Font Size</div><div class="setting-desc">Cỡ chữ trong editor</div></div>
+            <div class="setting-control">
+              <input class="settings-input" type="number" id="settings-font-size" value="14" min="10" max="24" style="width:80px" onchange="updateEditorOption('fontSize',+this.value)"/>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Tab Size</div><div class="setting-desc">Số spaces cho mỗi tab</div></div>
+            <div class="setting-control">
+              <input class="settings-input" type="number" id="settings-tab-size" value="2" min="1" max="8" style="width:80px" onchange="updateEditorOption('tabSize',+this.value)"/>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Word Wrap</div><div class="setting-desc">Tự động xuống dòng</div></div>
+            <div class="setting-control"><div class="toggle on" id="toggle-wrap" onclick="toggleWordWrap(this)"></div></div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Minimap</div><div class="setting-desc">Hiển thị minimap bên phải</div></div>
+            <div class="setting-control"><div class="toggle on" id="toggle-minimap" onclick="toggleMinimap(this)"></div></div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Line Numbers</div><div class="setting-desc">Hiển thị số dòng</div></div>
+            <div class="setting-control"><div class="toggle on" id="toggle-lines" onclick="toggleLineNumbers(this)"></div></div>
+          </div>
+        </div>
+
+        <!-- APPEARANCE -->
+        <div class="settings-section" id="settings-appearance">
+          <h3>🎨 Giao diện</h3>
+          <div class="setting-row">
+            <div><div class="setting-label">Theme</div><div class="setting-desc">Dark / Light mode</div></div>
+            <div class="setting-control">
+              <select class="settings-input" style="width:160px" onchange="changeTheme(this.value)">
+                <option value="dark">Dark (Default)</option>
+                <option value="darker">Darker</option>
+                <option value="hc">High Contrast</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Accent Color</div><div class="setting-desc">Màu chủ đạo của IDE</div></div>
+            <div class="setting-control">
+              <input type="color" value="#6366f1" onchange="changeAccent(this.value)" style="width:40px;height:32px;border:none;background:none;cursor:pointer"/>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Animations</div><div class="setting-desc">Bật/tắt hiệu ứng chuyển động</div></div>
+            <div class="setting-control"><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+        </div>
+
+        <!-- KEYBINDS -->
+        <div class="settings-section" id="settings-keybinds">
+          <h3>⌨️ Phím tắt</h3>
+          <div style="font-size:12px;color:var(--text-dim);margin-bottom:16px;font-family:var(--font-code)">
+            <table style="width:100%;border-collapse:collapse">
+              <tr style="border-bottom:1px solid var(--border)"><th style="text-align:left;padding:8px;color:var(--text-dim)">Hành động</th><th style="text-align:right;padding:8px;color:var(--text-dim)">Phím tắt</th></tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.03)"><td style="padding:8px">Tạo file mới</td><td style="padding:8px;text-align:right"><span class="kbd">Ctrl</span>+<span class="kbd">N</span></td></tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.03)"><td style="padding:8px">Lưu file</td><td style="padding:8px;text-align:right"><span class="kbd">Ctrl</span>+<span class="kbd">S</span></td></tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.03)"><td style="padding:8px">Command Palette</td><td style="padding:8px;text-align:right"><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">P</span></td></tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.03)"><td style="padding:8px">Toggle AI</td><td style="padding:8px;text-align:right"><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">A</span></td></tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.03)"><td style="padding:8px">Run Code</td><td style="padding:8px;text-align:right"><span class="kbd">F5</span></td></tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.03)"><td style="padding:8px">Format Code</td><td style="padding:8px;text-align:right"><span class="kbd">Alt</span>+<span class="kbd">Shift</span>+<span class="kbd">F</span></td></tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.03)"><td style="padding:8px">Go To Line</td><td style="padding:8px;text-align:right"><span class="kbd">Ctrl</span>+<span class="kbd">G</span></td></tr>
+              <tr><td style="padding:8px">Find in File</td><td style="padding:8px;text-align:right"><span class="kbd">Ctrl</span>+<span class="kbd">F</span></td></tr>
+            </table>
+          </div>
+        </div>
+
+        <!-- ABOUT -->
+        <div class="settings-section" id="settings-about">
+          <h3>ℹ️ Thông tin</h3>
+          <div style="text-align:center;padding:20px 0">
+            <div style="width:64px;height:64px;margin:0 auto 16px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;color:white">PC</div>
+            <div style="font-size:22px;font-weight:800;margin-bottom:4px">ProCode IDE</div>
+            <div style="font-size:13px;color:var(--text-dim)">v3.0 — Claude AI Powered</div>
+            <div style="margin-top:20px;font-size:12px;color:var(--text-muted);line-height:1.8">
+              IDE web full-featured được xây dựng với Monaco Editor<br/>
+              và tích hợp Claude AI của Anthropic.<br/><br/>
+              © 2024 ProCode · MIT License
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div id="ctx-menu">
+  <div class="ctx-item" onclick="ctxAction('new')"><i class="fas fa-file-plus"></i> New File</div>
+  <div class="ctx-item" onclick="ctxAction('rename')"><i class="fas fa-pen"></i> Rename</div>
+  <div class="ctx-item" onclick="ctxAction('copy')"><i class="fas fa-copy"></i> Copy</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="ctxAction('askAI')"><i class="fas fa-robot"></i> Ask AI about this</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" style="color:var(--error)" onclick="ctxAction('delete')"><i class="fas fa-trash"></i> Delete</div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notif-stack"></div>
+
+<script>
+/* ════════════════════════════════════════════════════
+   PROCODE IDE — MAIN LOGIC
+════════════════════════════════════════════════════ */
+
+// ── STATE ──────────────────────────────────────────
+const state = {
+  apiKey: localStorage.getItem('procode:apikey') || '',
+  model: localStorage.getItem('procode:model') || 'claude-sonnet-4-20250514',
+  files: JSON.parse(localStorage.getItem('procode:files') || '{}'),
+  openTabs: JSON.parse(localStorage.getItem('procode:tabs') || '[]'),
+  activeTab: localStorage.getItem('procode:activeTab') || null,
+  aiOpen: true,
+  bottomCollapsed: false,
+  chatHistory: [],
+  editorInst: null,
+  cmdIndex: -1,
+};
+
+// Default files
+if (Object.keys(state.files).length === 0) {
+  state.files = {
+    'index.html': `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My App</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <div class="container">
+    <h1>Hello, World! 🚀</h1>
+    <p>Welcome to ProCode IDE powered by Claude AI.</p>
+    <button onclick="greet()">Click me!</button>
+  </div>
+  <script src="app.js"><\/script>
+</body>
+</html>`,
+    'styles.css': `/* Main Styles */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.container {
+  background: white;
+  padding: 40px;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+h1 { color: #333; margin-bottom: 12px; font-size: 2rem; }
+p { color: #666; margin-bottom: 24px; }
+button {
+  background: #6366f1;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+button:hover { background: #4f46e5; transform: translateY(-2px); }`,
+    'app.js': `// ProCode IDE — Default App
+function greet() {
+  const messages = [
+    'Hello from ProCode! 👋',
+    'Claude AI is ready to help! 🤖',
+    'Let\'s build something amazing! 🚀',
+  ];
+  const msg = messages[Math.floor(Math.random() * messages.length)];
+  alert(msg);
+  console.log('[App] User clicked the button:', msg);
+}
+
+// Initialize app
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('[App] ProCode IDE initialized!');
+  console.log('[App] Using Claude AI API');
+});`,
+    'README.md': `# My ProCode Project
+
+Built with **ProCode IDE** — powered by Claude AI 🤖
+
+## Getting Started
+
+1. Edit files in the explorer
+2. Use **AI Assistant** (Ctrl+Shift+A) for help
+3. Press **F5** to run your code
+
+## Features
+
+- Monaco Editor (same as VS Code)
+- Claude AI integration
+- Multi-file support
+- Terminal emulator
+- Command palette
+
+---
+*Happy coding!* ⌨️`,
+  };
+  saveAllFiles();
+}
+
+// ── BOOT SEQUENCE ──────────────────────────────────
+(function boot() {
+  const steps = [
+    [0,  'Khởi tạo ProCode IDE...'],
+    [20, 'Tải Monaco Editor...'],
+    [50, 'Chuẩn bị file system...'],
+    [70, 'Kết nối Claude AI...'],
+    [90, 'Hoàn tất...'],
+  ];
+  let i = 0;
+  function next() {
+    if (i >= steps.length) {
+      setTimeout(finishBoot, 400);
+      return;
+    }
+    const [pct, msg] = steps[i++];
+    document.getElementById('boot-fill').style.width = pct + '%';
+    document.getElementById('boot-msg').textContent = msg;
+    setTimeout(next, 350 + Math.random() * 250);
+  }
+  next();
+})();
+
+function finishBoot() {
+  document.getElementById('boot-fill').style.width = '100%';
+  setTimeout(() => {
+    document.getElementById('boot').style.opacity = '0';
+    document.getElementById('boot').style.transition = 'opacity 0.4s';
+    setTimeout(() => {
+      document.getElementById('boot').remove();
+      if (!state.apiKey) {
+        document.getElementById('welcome-screen').classList.add('open');
+      } else {
+        launchApp();
+      }
+    }, 400);
+  }, 300);
+}
+
+function saveApiKey() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k) { notify('Lỗi', 'Vui lòng nhập API key', 'error'); return; }
+  state.apiKey = k;
+  localStorage.setItem('procode:apikey', k);
+  document.getElementById('settings-api-key').value = k;
+  document.getElementById('welcome-screen').classList.remove('open');
+  launchApp();
+}
+
+function skipApiKey() {
+  document.getElementById('welcome-screen').classList.remove('open');
+  launchApp();
+}
+
+function launchApp() {
+  document.getElementById('app').classList.add('ready');
+  initMonaco();
+  renderFileTree();
+  renderTabs();
+  if (state.activeTab && state.files[state.activeTab]) {
+    openFile(state.activeTab);
+  }
+  initKeyboard();
+  termPrint('ProCode IDE v3.0 initialized. Type "help" for commands.', 'info');
+  termPrint('Claude AI: ' + (state.apiKey ? 'Connected ✓' : 'No API key — AI disabled'), state.apiKey ? 'ok' : 'warn');
+}
+
+// ── MONACO EDITOR ──────────────────────────────────
+function initMonaco() {
+  require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' }});
+  require(['vs/editor/editor.main'], function() {
+    monaco.editor.defineTheme('procode-dark', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'comment', foreground: '5c6370', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'c678dd' },
+        { token: 'string', foreground: '98c379' },
+        { token: 'number', foreground: 'd19a66' },
+        { token: 'type', foreground: '56b6c2' },
+        { token: 'function', foreground: '61afef' },
+        { token: 'variable', foreground: 'e06c75' },
+      ],
+      colors: {
+        'editor.background': '#08080e',
+        'editor.foreground': '#e4e4ef',
+        'editorLineNumber.foreground': '#3f3f52',
+        'editorLineNumber.activeForeground': '#6366f1',
+        'editor.selectionBackground': '#6366f125',
+        'editor.lineHighlightBackground': '#ffffff05',
+        'editorCursor.foreground': '#6366f1',
+        'editor.findMatchBackground': '#6366f140',
+        'editor.findMatchHighlightBackground': '#6366f120',
+        'editorIndentGuide.background': '#1e1e2a',
+        'editorIndentGuide.activeBackground': '#3f3f52',
+        'scrollbarSlider.background': '#1e1e2a',
+        'scrollbarSlider.hoverBackground': '#3f3f52',
+        'scrollbarSlider.activeBackground': '#6366f1',
+      }
+    });
+
+    state.editorInst = monaco.editor.create(document.getElementById('monaco-editor'), {
+      theme: 'procode-dark',
+      fontSize: 14,
+      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+      fontLigatures: true,
+      lineHeight: 1.7,
+      letterSpacing: 0.3,
+      tabSize: 2,
+      wordWrap: 'on',
+      minimap: { enabled: true, scale: 1 },
+      scrollBeyondLastLine: false,
+      smoothScrolling: true,
+      cursorBlinking: 'phase',
+      cursorSmoothCaretAnimation: 'on',
+      renderLineHighlight: 'line',
+      bracketPairColorization: { enabled: true },
+      inlineSuggest: { enabled: true },
+      suggest: { showIcons: true, showSnippets: true },
+      padding: { top: 12, bottom: 12 },
+      renderWhitespace: 'selection',
+      guides: { bracketPairs: true, indentation: true },
+      glyphMargin: true,
+    });
+
+    // Position tracking
+    state.editorInst.onDidChangeCursorPosition(e => {
+      const { lineNumber: l, column: c } = e.position;
+      document.getElementById('sb-cursor').textContent = `Ln ${l}, Col ${c}`;
+    });
+
+    // Auto-save on content change
+    state.editorInst.onDidChangeModelContent(() => {
+      if (state.activeTab) {
+        state.files[state.activeTab] = state.editorInst.getValue();
+        markTabModified(state.activeTab, true);
+        debouncedSave();
+      }
+    });
+
+    if (state.activeTab && state.files[state.activeTab]) {
+      openFile(state.activeTab, true);
+    }
+  });
+}
+
+let saveTimer;
+function debouncedSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveCurrentFile(true);
+  }, 1500);
+}
+
+// ── FILE SYSTEM ────────────────────────────────────
+function saveAllFiles() {
+  localStorage.setItem('procode:files', JSON.stringify(state.files));
+}
+
+function saveCurrentFile(silent = false) {
+  if (!state.activeTab) return;
+  if (state.editorInst) {
+    state.files[state.activeTab] = state.editorInst.getValue();
+  }
+  saveAllFiles();
+  localStorage.setItem('procode:tabs', JSON.stringify(state.openTabs));
+  localStorage.setItem('procode:activeTab', state.activeTab || '');
+  markTabModified(state.activeTab, false);
+  if (!silent) notify('Đã lưu', state.activeTab, 'success');
+}
+
+function createNewFile() {
+  const name = prompt('Tên file:');
+  if (!name || !name.trim()) return;
+  const fname = name.trim();
+  if (state.files[fname] !== undefined) {
+    notify('Lỗi', 'File đã tồn tại', 'error');
+    return;
+  }
+  state.files[fname] = '';
+  saveAllFiles();
+  renderFileTree();
+  openFile(fname);
+  notify('Tạo file', fname, 'success');
+}
+
+function createNewFolder() {
+  const name = prompt('Tên thư mục:');
+  if (name) notify('Info', 'Thư mục đã tạo: ' + name, 'info');
+}
+
+function openFile(path, noFocus) {
+  if (!state.openTabs.includes(path)) {
+    state.openTabs.push(path);
+  }
+  state.activeTab = path;
+  localStorage.setItem('procode:activeTab', path);
+  localStorage.setItem('procode:tabs', JSON.stringify(state.openTabs));
+
+  renderTabs();
+  renderFileTree();
+
+  if (state.editorInst) {
+    const lang = detectLanguage(path);
+    const model = monaco.editor.createModel(state.files[path] || '', lang);
+    state.editorInst.setModel(model);
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('sb-lang').textContent = lang.charAt(0).toUpperCase() + lang.slice(1);
+    if (!noFocus) state.editorInst.focus();
+  }
+}
+
+function closeTab(path, e) {
+  if (e) e.stopPropagation();
+  const idx = state.openTabs.indexOf(path);
+  state.openTabs.splice(idx, 1);
+
+  if (state.activeTab === path) {
+    state.activeTab = state.openTabs[Math.min(idx, state.openTabs.length - 1)] || null;
+    if (state.activeTab) openFile(state.activeTab, true);
+    else {
+      if (state.editorInst) state.editorInst.setModel(null);
+      document.getElementById('empty-state').style.display = 'flex';
+    }
+  }
+  renderTabs();
+}
+
+function deleteFile(path) {
+  if (!confirm(`Xóa file "${path}"?`)) return;
+  closeTab(path, null);
+  delete state.files[path];
+  saveAllFiles();
+  renderFileTree();
+  notify('Đã xóa', path, 'warn');
+}
+
+function detectLanguage(path) {
+  const ext = path.split('.').pop().toLowerCase();
+  const map = { js:'javascript', ts:'typescript', jsx:'javascript', tsx:'typescript', py:'python', html:'html', css:'css', json:'json', md:'markdown', sh:'shell', sql:'sql', xml:'xml', yaml:'yaml', yml:'yaml', rs:'rust', go:'go', java:'java', cpp:'cpp', c:'c' };
+  return map[ext] || 'plaintext';
+}
+
+function collapseAll() { renderFileTree(); }
+
+// ── RENDER ─────────────────────────────────────────
+function renderFileTree() {
+  const tree = document.getElementById('file-tree');
+  const icons = { js:'🟨', ts:'🔷', jsx:'⚛️', tsx:'⚛️', html:'🟠', css:'🎨', json:'📋', md:'📝', py:'🐍', sh:'⬛', default:'📄' };
+
+  let html = Object.keys(state.files).sort().map(f => {
+    const ext = f.split('.').pop();
+    const ico = icons[ext] || icons.default;
+    const active = state.activeTab === f;
+    return `<div class="tree-file ${active?'active':''}" onclick="openFile('${f}')" oncontextmenu="showCtxMenu(event,'${f}')">
+      <span class="tree-icon">${ico}</span>
+      <span class="tree-name">${f}</span>
+    </div>`;
+  }).join('');
+
+  tree.innerHTML = `<div style="padding:4px 0"><div class="tree-folder" style="padding:6px 12px;font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:0.05em">PROJECT</div>${html}</div>`;
+}
+
+function renderTabs() {
+  const bar = document.getElementById('tab-bar');
+  const icons = { js:'🟨', ts:'🔷', jsx:'⚛️', tsx:'⚛️', html:'🟠', css:'🎨', json:'📋', md:'📝', py:'🐍', default:'📄' };
+  bar.innerHTML = state.openTabs.map(f => {
+    const ext = f.split('.').pop();
+    const ico = icons[ext] || icons.default;
+    const active = state.activeTab === f;
+    return `<div class="tab ${active?'active':''}" id="tab-${f.replace(/\./g,'-')}" onclick="openFile('${f}')">
+      <span class="tab-icon">${ico}</span>
+      <span>${f}</span>
+      <span class="tab-close" onclick="closeTab('${f}',event)"><i class="fas fa-times"></i></span>
+    </div>`;
+  }).join('');
+}
+
+function markTabModified(path, modified) {
+  const el = document.getElementById('tab-' + path?.replace(/\./g,'-'));
+  if (!el) return;
+  el.classList.toggle('tab-modified', modified);
+}
+
+// ── ACTIVITY SWITCHER ──────────────────────────────
+function switchActivity(name) {
+  document.querySelectorAll('.act-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('act-' + name)?.classList.add('active');
+  document.querySelectorAll('.sidebar-panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById('panel-' + name)?.classList.remove('hidden');
+}
+
+// ── AI PANEL ───────────────────────────────────────
+function toggleAI() {
+  state.aiOpen = !state.aiOpen;
+  document.getElementById('ai-panel').classList.toggle('collapsed', !state.aiOpen);
+  document.getElementById('ai-resizer').style.display = state.aiOpen ? '' : 'none';
+  document.getElementById('ai-toggle-btn').classList.toggle('active', state.aiOpen);
+  if (state.editorInst) setTimeout(() => state.editorInst.layout(), 300);
+}
+
+function clearChat() {
+  state.chatHistory = [];
+  document.getElementById('ai-messages').innerHTML = `
+  <div class="msg ai">
+    <div class="msg-avatar"><i class="fas fa-robot"></i></div>
+    <div class="msg-body">
+      <div class="msg-name">Claude</div>
+      <div class="msg-bubble"><p>Chat đã được xóa. Tôi sẵn sàng giúp bạn! 🚀</p></div>
+    </div>
+  </div>`;
+}
+
+function handleAIKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById('ai-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  addMsg('user', msg);
+  state.chatHistory.push({ role: 'user', content: msg });
+
+  if (!state.apiKey) {
+    addMsg('ai', '⚠️ Bạn chưa cấu hình API key. Vào **Settings → AI & API** để nhập Anthropic API key.');
+    return;
+  }
+
+  const sendBtn = document.getElementById('ai-send');
+  sendBtn.disabled = true;
+
+  // Build context
+  let systemPrompt = `Bạn là Claude AI, trợ lý lập trình thông minh được tích hợp trong ProCode IDE.
+Hãy trả lời bằng tiếng Việt hoặc tiếng Anh tùy theo ngôn ngữ người dùng dùng.
+Khi viết code, luôn dùng code blocks với ngôn ngữ chính xác.`;
+
+  if (state.activeTab) {
+    const code = state.editorInst?.getValue() || state.files[state.activeTab] || '';
+    if (code) systemPrompt += `\n\nFile hiện tại: ${state.activeTab}\n\`\`\`${detectLanguage(state.activeTab)}\n${code.slice(0, 8000)}\n\`\`\``;
+  }
+
+  const typingEl = addTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': state.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: state.model,
+        max_tokens: 4096,
+        system: systemPrompt,
+        messages: state.chatHistory.slice(-20),
+      }),
+    });
+
+    typingEl.remove();
+
+    if (!res.ok) {
+      const err = await res.json();
+      addMsg('ai', `❌ Lỗi API: ${err.error?.message || res.statusText}`);
+      return;
+    }
+
+    const data = await res.json();
+    const reply = data.content[0]?.text || '';
+    state.chatHistory.push({ role: 'assistant', content: reply });
+    addMsg('ai', reply);
+
+  } catch(err) {
+    typingEl.remove();
+    addMsg('ai', `❌ Lỗi kết nối: ${err.message}`);
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+function addMsg(role, text) {
+  const msgs = document.getElementById('ai-messages');
+  const isAI = role === 'ai';
+  const html = isAI ? (window.marked ? marked.parse(text) : text.replace(/\n/g,'<br/>')) : escHtml(text).replace(/\n/g,'<br/>');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar"><i class="fas fa-${isAI?'robot':'user'}"></i></div>
+    <div class="msg-body">
+      <div class="msg-name">${isAI?'Claude':'Bạn'}</div>
+      <div class="msg-bubble">${html}</div>
+    </div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const msgs = document.getElementById('ai-messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `<div class="msg-avatar"><i class="fas fa-robot"></i></div><div class="msg-body"><div class="msg-name">Claude</div><div class="msg-bubble"><div class="ai-typing-indicator"><span></span><span></span><span></span></div></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function quickAction(type) {
+  const actions = {
+    explain: 'Hãy giải thích đoạn code trong file hiện tại của tôi một cách chi tiết.',
+    debug: 'Hãy tìm và giải thích các lỗi tiềm ẩn trong code của tôi, và đề xuất cách fix.',
+    optimize: 'Hãy phân tích và đề xuất cách tối ưu hoá performance cho code của tôi.',
+    test: 'Hãy viết unit tests cho code trong file hiện tại của tôi.',
+  };
+  document.getElementById('ai-input').value = actions[type] || '';
+  sendMessage();
+}
+
+function attachCode() {
+  if (!state.activeTab || !state.editorInst) return;
+  const code = state.editorInst.getValue().slice(0, 3000);
+  document.getElementById('ai-input').value += `\n\n\`\`\`${detectLanguage(state.activeTab)}\n${code}\n\`\`\``;
+}
+
+function attachSelection() {
+  if (!state.editorInst) return;
+  const sel = state.editorInst.getModel()?.getValueInRange(state.editorInst.getSelection());
+  if (sel) document.getElementById('ai-input').value += '\n```\n' + sel + '\n```';
+}
+
+// ── TERMINAL ───────────────────────────────────────
+const termHistory = [];
+let termHistIdx = -1;
+
+function termPrint(text, cls = '') {
+  const out = document.getElementById('terminal-output');
+  const line = document.createElement('div');
+  line.className = 'term-line ' + cls;
+  line.textContent = text;
+  out.appendChild(line);
+  out.scrollTop = out.scrollHeight;
+}
+
+function clearTerminal() {
+  document.getElementById('terminal-output').innerHTML = '';
+  termPrint('Terminal cleared.', 'info');
+}
+
+function handleTerminalKey(e) {
+  const input = document.getElementById('terminal-input');
+  if (e.key === 'Enter') {
+    const cmd = input.value.trim();
+    input.value = '';
+    if (!cmd) return;
+    termHistory.unshift(cmd);
+    termHistIdx = -1;
+    termPrint('❯ ' + cmd, 'cmd');
+    execTerminalCmd(cmd);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (termHistIdx < termHistory.length - 1) {
+      termHistIdx++;
+      input.value = termHistory[termHistIdx];
+    }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (termHistIdx > 0) { termHistIdx--; input.value = termHistory[termHistIdx]; }
+    else { termHistIdx = -1; input.value = ''; }
+  }
+}
+
+function execTerminalCmd(cmd) {
+  const [c, ...args] = cmd.trim().split(' ');
+  switch(c.toLowerCase()) {
+    case 'help':
+      termPrint('Available commands: help, ls, clear, echo, date, pwd, whoami, ai', 'info');
+      break;
+    case 'ls':
+    case 'dir':
+      Object.keys(state.files).forEach(f => termPrint('  ' + f));
+      break;
+    case 'clear':
+    case 'cls':
+      clearTerminal();
+      break;
+    case 'echo':
+      termPrint(args.join(' '));
+      break;
+    case 'date':
+      termPrint(new Date().toLocaleString('vi-VN'));
+      break;
+    case 'pwd':
+      termPrint('/workspace/project');
+      break;
+    case 'whoami':
+      termPrint('procode-user');
+      break;
+    case 'ai':
+      const q = args.join(' ');
+      if (q) {
+        if (!state.aiOpen) toggleAI();
+        document.getElementById('ai-input').value = q;
+        sendMessage();
+      } else {
+        termPrint('Usage: ai <question>', 'info');
+      }
+      break;
+    case 'cat':
+      if (args[0] && state.files[args[0]]) {
+        termPrint(state.files[args[0]]);
+      } else {
+        termPrint(`cat: ${args[0]}: No such file`, 'err');
+      }
+      break;
+    case 'node':
+    case 'python':
+    case 'python3':
+      termPrint(`${c}: command not available in browser environment`, 'warn');
+      termPrint('Tip: Use F5 to run code directly', 'info');
+      break;
+    default:
+      termPrint(`${c}: command not found`, 'err');
+      termPrint('Type "help" for available commands', 'info');
+  }
+}
+
+// ── RUN CODE ───────────────────────────────────────
+function runCode() {
+  const code = state.editorInst?.getValue() || '';
+  const file = state.activeTab || '';
+  const out = document.getElementById('output-content');
+  switchPanel('output');
+
+  out.innerHTML = '';
+  const print = (text, cls='') => {
+    const d = document.createElement('div');
+    d.className = 'term-line ' + cls;
+    d.textContent = text;
+    out.appendChild(d);
+  };
+
+  print(`▶ Running ${file || 'code'}...`, 'info');
+
+  if (file.endsWith('.html')) {
+    const win = window.open('', '_blank');
+    win.document.write(code);
+    win.document.close();
+    print('✓ Opened in new tab', 'ok');
+    return;
+  }
+
+  if (file.endsWith('.js') || !file) {
+    const logs = [];
+    const origLog = console.log;
+    console.log = (...a) => { logs.push(a.map(String).join(' ')); origLog(...a); };
+    try {
+      // eslint-disable-next-line no-new-func
+      new Function(code)();
+      console.log = origLog;
+      if (logs.length) logs.forEach(l => print(l, 'ok'));
+      else print('✓ Code executed successfully (no output)', 'ok');
+    } catch(err) {
+      console.log = origLog;
+      print('✗ ' + err.toString(), 'err');
+    }
+    return;
+  }
+
+  print('⚠ Run preview not available for this file type', 'warn');
+  print('Tip: Open HTML files to preview in browser', 'info');
+}
+
+function formatCode() {
+  if (!state.editorInst) return;
+  state.editorInst.getAction('editor.action.formatDocument')?.run();
+  notify('Formatted', 'Code formatted', 'success');
+}
+
+// ── PANEL CONTROLS ─────────────────────────────────
+function switchPanel(name) {
+  document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+  document.getElementById('ptab-' + name)?.classList.add('active');
+  document.getElementById('pc-' + name)?.classList.add('active');
+  if (state.bottomCollapsed) toggleBottomPanel();
+}
+
+function toggleBottomPanel() {
+  state.bottomCollapsed = !state.bottomCollapsed;
+  document.getElementById('bottom-panel').classList.toggle('collapsed', state.bottomCollapsed);
+  document.getElementById('panel-toggle-icon').className = state.bottomCollapsed ? 'fas fa-chevron-up' : 'fas fa-chevron-down';
+  if (state.editorInst) setTimeout(() => state.editorInst.layout(), 10);
+}
+
+// ── COMMAND PALETTE ────────────────────────────────
+const COMMANDS = [
+  { cat:'File', icon:'fas fa-file-plus', label:'New File', desc:'Create a new file', shortcut:'Ctrl+N', fn: createNewFile },
+  { cat:'File', icon:'fas fa-save', label:'Save File', desc:'Save current file', shortcut:'Ctrl+S', fn: saveCurrentFile },
+  { cat:'File', icon:'fas fa-file-export', label:'Export Project', desc:'Download as ZIP', shortcut:'', fn: exportProject },
+  { cat:'Editor', icon:'fas fa-magic', label:'Format Document', desc:'Format the current file', shortcut:'Alt+Shift+F', fn: formatCode },
+  { cat:'Editor', icon:'fas fa-search', label:'Find in File', desc:'Search in current file', shortcut:'Ctrl+F', fn: ()=>state.editorInst?.getAction('actions.find')?.run() },
+  { cat:'View', icon:'fas fa-robot', label:'Toggle AI Panel', desc:'Show/hide AI assistant', shortcut:'Ctrl+Shift+A', fn: toggleAI },
+  { cat:'View', icon:'fas fa-terminal', label:'Show Terminal', desc:'Focus on terminal', shortcut:'', fn: ()=>switchPanel('terminal') },
+  { cat:'View', icon:'fas fa-expand', label:'Toggle Minimap', desc:'Show/hide minimap', shortcut:'', fn: ()=>toggleMinimap(document.getElementById('toggle-minimap')) },
+  { cat:'Run', icon:'fas fa-play', label:'Run Code', desc:'Execute the current file', shortcut:'F5', fn: runCode },
+  { cat:'Settings', icon:'fas fa-cog', label:'Open Settings', desc:'Configure IDE preferences', shortcut:'', fn: openSettings },
+  { cat:'Settings', icon:'fas fa-key', label:'Set API Key', desc:'Configure Anthropic API key', shortcut:'', fn: ()=>{ openSettings(); switchSettingsSection('ai',document.querySelector('.settings-nav-item')); } },
+];
+
+let filteredCmds = [...COMMANDS];
+function openCommandPalette() {
+  document.getElementById('cmd-overlay').classList.add('open');
+  document.getElementById('cmd-input').value = '';
+  filteredCmds = [...COMMANDS];
+  renderCmdList();
+  setTimeout(()=>document.getElementById('cmd-input').focus(), 50);
+}
+function closeCmdPalette(e) {
+  if (!e || e.target === document.getElementById('cmd-overlay')) {
+    document.getElementById('cmd-overlay').classList.remove('open');
+    state.cmdIndex = -1;
+  }
+}
+function filterCommands(q) {
+  q = q.toLowerCase();
+  filteredCmds = q ? COMMANDS.filter(c => c.label.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q)) : [...COMMANDS];
+  state.cmdIndex = -1;
+  renderCmdList();
+}
+function renderCmdList() {
+  const list = document.getElementById('cmd-list');
+  const cats = {};
+  filteredCmds.forEach(c => (cats[c.cat] = cats[c.cat] || []).push(c));
+  list.innerHTML = Object.entries(cats).map(([cat, items]) =>
+    `<div class="cmd-section">${cat}</div>` +
+    items.map((c, i) => `<div class="cmd-item" onclick="execCmd(${COMMANDS.indexOf(c)})">
+      <div class="cmd-item-icon"><i class="${c.icon}"></i></div>
+      <div style="flex:1"><div class="cmd-item-text">${c.label}</div><div class="cmd-item-desc">${c.desc}</div></div>
+      ${c.shortcut ? `<div class="cmd-item-shortcut">${c.shortcut.split('+').map(k=>`<span class="cmd-kbd">${k}</span>`).join('+')}</div>` : ''}
+    </div>`).join('')
+  ).join('');
+}
+function execCmd(idx) {
+  COMMANDS[idx]?.fn();
+  closeCmdPalette();
+}
+function cmdKeyNav(e) {
+  const items = document.querySelectorAll('.cmd-item');
+  if (e.key === 'ArrowDown') { state.cmdIndex = Math.min(state.cmdIndex+1, items.length-1); }
+  else if (e.key === 'ArrowUp') { state.cmdIndex = Math.max(state.cmdIndex-1, -1); }
+  else if (e.key === 'Enter') {
+    if (state.cmdIndex >= 0) { items[state.cmdIndex]?.click(); }
+    else if (filteredCmds[0]) { filteredCmds[0].fn(); closeCmdPalette(); }
+    return;
+  } else if (e.key === 'Escape') { closeCmdPalette(); return; }
+  items.forEach((el,i) => el.classList.toggle('selected', i === state.cmdIndex));
+  items[state.cmdIndex]?.scrollIntoView({ block:'nearest' });
+}
+
+// ── SETTINGS ───────────────────────────────────────
+function openSettings() {
+  document.getElementById('settings-overlay').classList.add('open');
+  document.getElementById('settings-api-key').value = state.apiKey || '';
+  document.getElementById('settings-model').value = state.model;
+}
+function closeSettings(e) {
+  if (!e || e.target === document.getElementById('settings-overlay')) {
+    document.getElementById('settings-overlay').classList.remove('open');
+  }
+}
+function switchSettingsSection(name, el) {
+  document.querySelectorAll('.settings-nav-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.settings-section').forEach(s => s.classList.remove('active'));
+  el?.classList.add('active');
+  document.getElementById('settings-' + name)?.classList.add('active');
+}
+function saveSettings() {
+  const key = document.getElementById('settings-api-key').value.trim();
+  if (key) { state.apiKey = key; localStorage.setItem('procode:apikey', key); }
+  state.model = document.getElementById('settings-model').value;
+  localStorage.setItem('procode:model', state.model);
+  notify('Saved', 'Settings saved successfully', 'success');
+  closeSettings();
+}
+function updateEditorOption(key, val) {
+  state.editorInst?.updateOptions({ [key]: val });
+}
+function toggleWordWrap(el) {
+  el.classList.toggle('on');
+  state.editorInst?.updateOptions({ wordWrap: el.classList.contains('on') ? 'on' : 'off' });
+}
+function toggleMinimap(el) {
+  el.classList.toggle('on');
+  state.editorInst?.updateOptions({ minimap: { enabled: el.classList.contains('on') } });
+}
+function toggleLineNumbers(el) {
+  el.classList.toggle('on');
+  state.editorInst?.updateOptions({ lineNumbers: el.classList.contains('on') ? 'on' : 'off' });
+}
+function changeTheme(t) {
+  const themes = { dark:'procode-dark', darker:'vs-dark', hc:'hc-black' };
+  monaco.editor.setTheme(themes[t] || 'procode-dark');
+}
+function changeAccent(color) {
+  document.documentElement.style.setProperty('--primary', color);
+}
+
+// ── EXPORT ─────────────────────────────────────────
+function exportProject() {
+  const files = Object.entries(state.files);
+  let content = `# ProCode Export\n\nFiles:\n${files.map(([f])=>'- '+f).join('\n')}\n\n`;
+  files.forEach(([f,c]) => content += `\n## ${f}\n\`\`\`\n${c}\n\`\`\`\n`);
+  const blob = new Blob([content], {type:'text/markdown'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'procode-export.md';
+  a.click(); URL.revokeObjectURL(url);
+  notify('Export', 'Project exported!', 'success');
+}
+
+// ── CONTEXT MENU ───────────────────────────────────
+let ctxTarget = null;
+function showCtxMenu(e, path) {
+  e.preventDefault();
+  ctxTarget = path;
+  const menu = document.getElementById('ctx-menu');
+  menu.style.left = e.clientX + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 200) + 'px';
+  menu.classList.add('open');
+}
+function ctxAction(action) {
+  document.getElementById('ctx-menu').classList.remove('open');
+  if (action === 'new') createNewFile();
+  else if (action === 'delete' && ctxTarget) deleteFile(ctxTarget);
+  else if (action === 'rename' && ctxTarget) {
+    const newName = prompt('Rename to:', ctxTarget);
+    if (newName && newName !== ctxTarget) {
+      state.files[newName] = state.files[ctxTarget];
+      delete state.files[ctxTarget];
+      if (state.activeTab === ctxTarget) { state.activeTab = newName; }
+      const ti = state.openTabs.indexOf(ctxTarget);
+      if (ti >= 0) state.openTabs[ti] = newName;
+      saveAllFiles();
+      renderFileTree(); renderTabs();
+    }
+  }
+  else if (action === 'askAI' && ctxTarget) {
+    if (!state.aiOpen) toggleAI();
+    document.getElementById('ai-input').value = `Phân tích file ${ctxTarget} cho tôi`;
+    sendMessage();
+  }
+}
+document.addEventListener('click', () => document.getElementById('ctx-menu').classList.remove('open'));
+
+// ── SEARCH ─────────────────────────────────────────
+function performSearch(q) {
+  const res = document.getElementById('search-results');
+  if (!q || q.length < 2) { res.innerHTML = ''; return; }
+  let html = '';
+  Object.entries(state.files).forEach(([file, content]) => {
+    const lines = content.split('\n');
+    const matches = lines.map((l,i) => ({l, i, ok: l.toLowerCase().includes(q.toLowerCase())})).filter(x=>x.ok);
+    if (matches.length) {
+      html += `<div class="search-result-file"><i class="fas fa-file"></i> ${file} (${matches.length})</div>`;
+      matches.slice(0,5).forEach(m => {
+        const hl = m.l.replace(new RegExp(q,'gi'), t=>`<mark>${t}</mark>`);
+        html += `<div class="search-result-line" onclick="openFile('${file}')">${m.i+1}: ${hl}</div>`;
+      });
+    }
+  });
+  res.innerHTML = html || `<div style="color:var(--text-muted);padding:12px;font-size:12px">No results found</div>`;
+}
+
+// ── RESIZE PANELS ──────────────────────────────────
+function startResize(which) {
+  const startX = event.clientX;
+  const startY = event.clientY;
+  let startSize;
+
+  if (which === 'sidebar') startSize = parseInt(getComputedStyle(document.getElementById('sidebar')).width);
+  else if (which === 'ai') startSize = parseInt(getComputedStyle(document.getElementById('ai-panel')).width);
+  else if (which === 'panel') startSize = parseInt(getComputedStyle(document.getElementById('bottom-panel')).height);
+
+  document.getElementById(which === 'panel' ? 'panel-resizer' : which + '-resizer')?.classList.add('dragging');
+
+  const onMove = e => {
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (which === 'sidebar') {
+      const w = Math.max(160, Math.min(480, startSize + dx));
+      document.getElementById('sidebar').style.width = w + 'px';
+    } else if (which === 'ai') {
+      const w = Math.max(280, Math.min(700, startSize - dx));
+      document.getElementById('ai-panel').style.width = w + 'px';
+    } else if (which === 'panel') {
+      const h = Math.max(80, Math.min(500, startSize - dy));
+      document.getElementById('bottom-panel').style.height = h + 'px';
+    }
+    if (state.editorInst) state.editorInst.layout();
+  };
+  const onUp = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.querySelectorAll('.resizer-h,.resizer-v').forEach(r=>r.classList.remove('dragging'));
+    if (state.editorInst) state.editorInst.layout();
+  };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+// ── KEYBOARD SHORTCUTS ─────────────────────────────
+function initKeyboard() {
+  document.addEventListener('keydown', e => {
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && e.key === 'n') { e.preventDefault(); createNewFile(); }
+    if (ctrl && e.key === 's') { e.preventDefault(); saveCurrentFile(); }
+    if (ctrl && e.shiftKey && e.key === 'P') { e.preventDefault(); openCommandPalette(); }
+    if (ctrl && e.shiftKey && e.key === 'A') { e.preventDefault(); toggleAI(); }
+    if (e.key === 'F5') { e.preventDefault(); runCode(); }
+    if (e.altKey && e.shiftKey && e.key === 'F') { e.preventDefault(); formatCode(); }
+    if (e.key === 'Escape') { closeCmdPalette(); closeSettings(); }
+  });
+}
+
+// ── NOTIFICATIONS ──────────────────────────────────
+function notify(title, msg, type = 'info') {
+  const stack = document.getElementById('notif-stack');
+  const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `notif ${type}`;
+  el.innerHTML = `<div class="notif-icon">${icons[type]||'ℹ️'}</div>
+    <div class="notif-body"><div class="notif-title">${escHtml(title)}</div><div class="notif-msg">${escHtml(msg)}</div></div>
+    <div class="notif-close" onclick="this.parentElement.remove()">✕</div>`;
+  stack.appendChild(el);
+  setTimeout(() => { el.style.animation = 'notifOut 0.3s ease forwards'; setTimeout(()=>el.remove(), 300); }, 4000);
+}
+
+// ── UTILS ───────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleAbout() {
+  notify('ProCode IDE', 'v3.0 · Claude AI Powered', 'info');
+}
+
+// ── MENU STUBS ─────────────────────────────────────
+function showMenuFile(el) {
+  openCommandPalette();
+  setTimeout(()=>{ document.getElementById('cmd-input').value = 'File'; filterCommands('File'); },50);
+}
+function showMenuEdit(el) {
+  openCommandPalette();
+  setTimeout(()=>{ document.getElementById('cmd-input').value = 'Format'; filterCommands('Format'); },50);
+}
+function showMenuView(el) {
+  openCommandPalette();
+  setTimeout(()=>{ document.getElementById('cmd-input').value = 'Toggle'; filterCommands('Toggle'); },50);
+}
+function showMenuRun(el) {
+  openCommandPalette();
+  setTimeout(()=>{ document.getElementById('cmd-input').value = 'Run'; filterCommands('Run'); },50);
+}
+
+// Window resize → Monaco layout
+window.addEventListener('resize', () => { if(state.editorInst) state.editorInst.layout(); });
+</script>
+</body>
+</html>
